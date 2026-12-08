@@ -24,7 +24,6 @@ export const loginSigapok = async (body) => {
     );
     console.log("getUserSigapok", getUserSigapok);
     const response = await getUserSigapok.json();
-    console.log("response", response);
     if (response.success === true) {
       cookies().set(
         "USER_GAPOK",
@@ -34,7 +33,7 @@ export const loginSigapok = async (body) => {
         }
       );
     }
-
+    console.log("response", response);
     return response;
   } catch (err) {
     console.error("Error:", err);
