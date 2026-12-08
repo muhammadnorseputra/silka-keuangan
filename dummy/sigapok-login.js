@@ -38,7 +38,7 @@ export const loginSigapok = async (body) => {
     console.error("Error:", err);
     return {
       status: false,
-      message: `Gagal menghubungkan ke server ${process.env.NEXT_PUBLIC_GAPOK_BASE_URL} (${err})`,
+      message: `Gagal menghubungkan ke server ${process.env.NEXT_PUBLIC_GAPOK_BASE_URL}/${process.env.NEXT_PUBLIC_GAPOK_PATH}/login (${err})`,
       data: [],
     };
   }
