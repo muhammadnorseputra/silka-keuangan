@@ -22,7 +22,9 @@ export const loginSigapok = async (body) => {
         body: JSON.stringify(account),
       }
     );
+    console.log("getUserSigapok", getUserSigapok);
     const response = await getUserSigapok.json();
+    console.log("response", response);
     if (response.success === true) {
       cookies().set(
         "USER_GAPOK",
@@ -35,6 +37,7 @@ export const loginSigapok = async (body) => {
 
     return response;
   } catch (err) {
+    console.error("Error:", err);
     return {
       status: false,
       message: `Gagal menghubungkan ke server ${process.env.NEXT_PUBLIC_GAPOK_BASE_URL} (${err})`,
