@@ -17,9 +17,10 @@ export const loginSigapok = async (body) => {
         method: "POST",
         cache: "no-store",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: JSON.stringify(account),
+        // @ts-ignore
+        body: new URLSearchParams(account).toString(),
       }
     );
     const response = await getUserSigapok.json();
