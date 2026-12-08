@@ -17,7 +17,7 @@ export const loginSigapok = async (body) => {
         method: "POST",
         cache: "no-store",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
         body: JSON.stringify(account),
       }
