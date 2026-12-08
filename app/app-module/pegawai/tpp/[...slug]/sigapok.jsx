@@ -1,129 +1,193 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ExclamationCircle } from "react-bootstrap-icons";
+
 import { AlertDanger, AlertInfo, AlertSuccess } from "@/components/alert";
 import { getTppByNip } from "@/dummy/data-tpp-by-nip";
 import { getTppSigapok } from "@/dummy/sigapok-get-tpp";
+
 import { formatRupiahManual } from "@/helpers/cx";
 import { polaNIP } from "@/helpers/polanip";
 import { ShowProfile } from "@/helpers/profile";
 import { terbilangRupiah } from "@/helpers/rupiah";
-import { ExclamationCircle } from "react-bootstrap-icons";
+import { PlaceholderBar } from "@/components/skeleton/placeholder-bar";
 
-export default async function RenderGapokServices({ nip: NIP, sigapok }) {
-  const getTppSilka = await getTppByNip(NIP);
+export default function RenderGapokServices({ nip, sigapok }) {
+  // Query pertama
+  const { data: row, isPending: loadingTpp } = useQuery({
+    queryKey: ["silka.tpp.nip", nip],
+    queryFn: () => getTppByNip(nip),
+    enabled: !!nip,
+  });
 
-  if (getTppSilka.status === false) {
+  const periodeTPP =
+    row?.data &&
+    `${String(row.data.bulan).padStart(2, "0")}${row.data.tahun}`;
+
+  // Query kedua
+  const {
+    data: sigapokData,
+    isPending: loadingSigapok,
+    isFetching
+  } = useQuery({
+    queryKey: ["sigapok.tpp.nip", nip, periodeTPP],
+    queryFn: () =>
+      getTppSigapok(sigapok.access_token, nip, periodeTPP),
+    enabled: !!periodeTPP,
+  });
+
+  if (loadingTpp || loadingSigapok || isFetching) {
+    return <PlaceholderBar />;
+  }
+
+  if (!row || row.status === false) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4">
-        <ExclamationCircle className="size-8" />
-        <p className="text-gray-400">{getTppSilka.message}</p>
-      </div>
+      <ErrorState
+        message={row?.message || "Data TPP tidak ditemukan"}
+      />
     );
   }
 
-  const { bulan, tahun } = getTppSilka?.data;
-  const PERIODE_TPP = `${bulan.toString().padStart(2, "0")}${tahun}`;
+  const {
+    success,
+    message,
+    data,
+    exception,
+  } = sigapokData || {};
 
-  const getDataTppSigapok = async () => {
-    const resultDataTppSigapok = await getTppSigapok(
-      sigapok.access_token,
-      NIP,
-      PERIODE_TPP
-    );
-    return resultDataTppSigapok;
-  };
-
-  const { success, message, data, exception } = await getDataTppSigapok();
-
-  if (
-    exception !== "" &&
-    data === null &&
-    success === false &&
-    success === "undefined"
-  ) {
+  if (!success || !data?.length) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4">
-        <ExclamationCircle className="size-8" />
-        <p className="text-gray-400">{message || "Data TPP Tidak Ditemukan"}</p>
-      </div>
+      <ErrorState
+        message={message || exception || "Data TPP tidak ditemukan"}
+      />
     );
   }
 
-  if (success === false || getTppSilka.status === false) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4">
-        <ExclamationCircle className="size-8" />
-        <p className="text-gray-400">{message}</p>
-      </div>
-    );
-  }
+  const lastRow = data[data.length - 1];
 
-  let lastRow = data?.length - 1;
-  const { STATUS_VERIF, KET_VERIFIKASI, USER_VERIF, VERIFIKASI_TIME } =
-    data[lastRow];
+  const {
+    STATUS_VERIF,
+    KET_VERIFIKASI,
+    USER_VERIF,
+    VERIFIKASI_TIME,
+  } = lastRow;
 
   return (
     <>
-      {STATUS_VERIF === "1" && (
-        <AlertSuccess title="Status Verifikasi (Disetujui)">
-          {KET_VERIFIKASI} oleh {USER_VERIF} pada {VERIFIKASI_TIME}
-        </AlertSuccess>
-      )}
-      {STATUS_VERIF === "2" && (
-        <AlertDanger
-          title="Status Verifikasi (Ditolak)"
-          message={`oleh ${USER_VERIF} pada ${VERIFIKASI_TIME}, keterangan : ${KET_VERIFIKASI} `}
-        />
-      )}
-      {STATUS_VERIF === "0" && (
-        <AlertInfo title="Status Verifikasi">
-          Menunggu Verifikasi Badan Keuangan Daerah.
-        </AlertInfo>
-      )}
-      <div>
-        <div className="text-gray-400">NIP</div>
-        <div className="font-bold">{polaNIP(data[lastRow].NIP) ?? "-"}</div>
-      </div>
-      <div>
-        <div className="text-gray-400">PERIODE TPP</div>
-        <div className="font-bold">{data[lastRow].PERIODE_TPP ?? "-"}</div>
-      </div>
-      <div className="inline-flex flex-col justify-start sm:flex-row gap-x-6 gap-y-8">
+      <VerificationAlert
+        status={STATUS_VERIF}
+        ket={KET_VERIFIKASI}
+        user={USER_VERIF}
+        time={VERIFIKASI_TIME}
+      />
+
+      <InfoItem
+        label="NIP"
+        value={polaNIP(lastRow.NIP) || "-"}
+      />
+
+      <InfoItem
+        label="PERIODE TPP"
+        value={lastRow.PERIODE_TPP || "-"}
+      />
+
+      <div className="inline-flex flex-col sm:flex-row gap-x-6 gap-y-8">
         <div>
           <div className="text-gray-400">JUMLAH KOTOR</div>
           <div className="text-xl font-bold text-gray-600">
-            {formatRupiahManual(data[lastRow].KOTOR ?? 0) ?? "-"}
+            {formatRupiahManual(lastRow.KOTOR || 0)}
           </div>
         </div>
+
         <div>
           <div className="text-gray-400">TOTAL POTONGAN</div>
           <div className="text-xl font-bold text-red-600">
-            {formatRupiahManual(data[lastRow].JLH_POT ?? 0) ?? "-"}
+            {formatRupiahManual(lastRow.JLH_POT || 0)}
           </div>
         </div>
       </div>
+
       <div>
         <div className="text-gray-400">JUMLAH TPP</div>
         <div className="text-2xl font-bold text-green-600">
-          {formatRupiahManual(data[lastRow].JML_TPP) ?? "-"}
+          {formatRupiahManual(lastRow.JML_TPP)}
         </div>
       </div>
+
       <div className="pb-6 border-b border-gray-300 border-dashed">
         <div className="text-gray-400">TERBILANG</div>
         <div className="italic font-bold text-gray-400 uppercase">
-          {terbilangRupiah(data[lastRow].JML_TPP) ?? "-"}
+          {terbilangRupiah(lastRow.JML_TPP)}
         </div>
       </div>
-      <div className="inline-flex flex-col justify-start gap-x-8 gap-y-6">
+
+      <div className="inline-flex flex-col gap-x-8 gap-y-6">
         <div>
           <div className="text-gray-400">DI KIRIM OLEH</div>
           <div className="font-bold">
-            <ShowProfile jenis="PNS" nipnama={data[lastRow].ADDUSER} />
+            <ShowProfile
+              jenis="PNS"
+              nipnama={lastRow.ADDUSER}
+            />
           </div>
         </div>
+
         <div>
           <div className="text-gray-400">DI KIRIM PADA</div>
-          <div className="font-bold">{data[lastRow].ADDTIME ?? "-"}</div>
+          <div className="font-bold">
+            {lastRow.ADDTIME || "-"}
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+function ErrorState({ message }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4">
+      <ExclamationCircle className="size-8" />
+      <p className="text-gray-400">{message}</p>
+    </div>
+  );
+}
+
+function InfoItem({ label, value }) {
+  return (
+    <div>
+      <div className="text-gray-400">{label}</div>
+      <div className="font-bold">{value}</div>
+    </div>
+  );
+}
+
+function VerificationAlert({
+  status,
+  ket,
+  user,
+  time,
+}) {
+  if (status === "1") {
+    return (
+      <AlertSuccess title="Status Verifikasi (Disetujui)">
+        {ket} oleh {user} pada {time}
+      </AlertSuccess>
+    );
+  }
+
+  if (status === "2") {
+    return (
+      <AlertDanger
+        title="Status Verifikasi (Ditolak)"
+        message={`oleh ${user} pada ${time}, keterangan : ${ket}`}
+      />
+    );
+  }
+
+  return (
+    <AlertInfo title="Status Verifikasi">
+      Menunggu Verifikasi Badan Keuangan Daerah.
+    </AlertInfo>
   );
 }

@@ -16,8 +16,8 @@ export default function SSOButton({ query, uuid }) {
   const loginSSO = () => {
     try {
       setLoading(true);
-      const width = 700;
-      const height = 900;
+      const width = 450;
+      const height = 700;
 
       const left = window.screenX + (window.outerWidth - width) / 2;
       const top = window.screenY + (window.outerHeight - height) / 2;
@@ -96,12 +96,11 @@ export default function SSOButton({ query, uuid }) {
       fullWidth
       color="success"
       isDisabled={loading}
-      isLoading={loading}
       variant="shadow"
       size="lg"
       radius="md"
-      className="flex">
-      <span className="flex-1">Continue with SSO</span> <ArrowRightIcon className="text-black size-6" />
+      className="flex disabled:cursor-not-allowed">
+      <span className="flex-1">Continue with SSO</span> {loading ? <Spinner color="white"/> : <ArrowRightIcon className="text-black size-6" />}
     </Button>
   );
 }

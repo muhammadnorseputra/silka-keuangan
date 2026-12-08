@@ -3,6 +3,21 @@ import { Icon } from "../icons/bootstrap-icon";
 import { BtnModule } from "../button/btn-module";
 import { cx } from "@/helpers/cx";
 
+/**
+ * 
+ * @param {{
+ * title: string,
+ * icon: string,
+ * iconColor: string,
+ * path: string,
+ * isDisabled: boolean,
+ * color: string,
+ * bgIconColor: string,
+ * description: string
+ * }} props 
+ *  
+ */
+
 export const CardModule = ({
   title = "Title Here",
   icon = "BoxArrowRight",
@@ -10,7 +25,7 @@ export const CardModule = ({
   path,
   isDisabled = false,
   color = 'bg-blue-700',
-  bgIconColor,
+  bgIconColor = '',
   description = '',
 }) => {
   return (
@@ -19,7 +34,7 @@ export const CardModule = ({
         "w-full px-6 py-4 bg-white border-3 border-white rounded-lg shadow-lg dark:bg-gradient-to-b dark:from-slate-700 dark:to-slate-900 dark:border-slate-800  duration-300",
         isDisabled
           ? "border-gray-50 cursor-not-allowed"
-          : "hover:-translate-y-2 hover:shadow-xl group-hover:[&:not(:hover)]:opacity-90 hover:scale-102 transition-all"
+          : "hover:-translate-y-2 hover:shadow-xl group-hover:[&:not(:hover)]:opacity-100 hover:scale-102 transition-all"
       )}>
       <h5 className="flex flex-col items-center mb-4 text-lg tracking-tight text-gray-600 dark:text-white">
         <div className={cx(

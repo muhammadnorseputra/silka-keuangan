@@ -2,11 +2,11 @@ import NextImage from "next/image";
 import { Image } from "@nextui-org/react";
 export default function SplashScreen() {
   return (
-    <div className="relative flex items-center justify-center min-h-screen overflow-hidden bg-blue-400 dark:bg-slate-900">
+    <div className="relative flex items-center justify-center min-h-screen overflow-hidden">
       <div className="text-center">
         <div className="relative flex items-center justify-center w-64 h-64 mx-auto">
-          <div className="absolute w-64 h-64 border rounded-full border-white/20 animate-pulse" />
-          <div className="absolute border rounded-full h-52 w-52 border-white/15 animate-pulse" />
+          <div className="absolute w-64 h-64 border border-blue-300 rounded-full animate-pulse" />
+          <div className="absolute border border-blue-300 rounded-full h-52 w-52 animate-pulse" />
 
           {/* Floating Particles */}
           <span className="particle absolute left-[12%] top-[15%]" />
@@ -31,7 +31,7 @@ export default function SplashScreen() {
             style={{ animationDelay: "2.5s" }}
           />
 
-          <div className="relative rounded-full shadow-2xl backdrop-blur-lg bg-white/20 h-44 w-44">
+          <div className="relative bg-blue-500 rounded-full shadow-2xl backdrop-blur-lg h-44 w-44">
             <Image
               as={NextImage}
               src="/logo-balangan.svg"
@@ -43,15 +43,15 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <h1 className="mt-8 text-lg font-extrabold text-white">
-          SILKA <span className="text-white/60">INEXIS</span>
+        <h1 className="mt-8 text-lg font-extrabold text-blue-400">
+          SILKA <span className="text-blue-600/60">INEXIS</span>
         </h1>
 
-        <p className="mt-4 text-lg text-white/60">BKPSDM KAB. BALANGAN</p>
+        <p className="mt-4 text-lg text-blue-600/60">BKPSDM KAB. BALANGAN</p>
 
         {/* Loading */}
-        <div className="h-2 mx-auto mt-4 overflow-hidden rounded-full w-38 bg-white/20">
-          <div className="w-24 h-full bg-white rounded-full loading-indeterminate" />
+        <div className="h-2 mx-auto mt-4 overflow-hidden bg-white rounded-sm w-38">
+          <div className="w-24 h-full bg-blue-500 rounded-sm loading-indeterminate" />
         </div>
       </div>
     </div>

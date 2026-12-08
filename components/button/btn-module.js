@@ -1,82 +1,96 @@
 "use client";
 
-import PropTypes from "prop-types";
+import { useCallback, useState } from "react";
 import { useRouter } from "next-nprogress-bar";
 import { toast } from "react-hot-toast";
-import { useEffect, useState } from "react";
-import { hasSession } from "@/lib/session";
-import { ArrowRightCircleFill } from "react-bootstrap-icons";
 import { Spinner } from "@nextui-org/react";
-import { loginSigapok } from "@/dummy/sigapok-login";
+import { ArrowRightCircleFill } from "react-bootstrap-icons";
 import { useMutation } from "@tanstack/react-query";
-import { cx } from "@/helpers/cx";
 
-const BtnModule = ({ goTo, isDisabled, color = "bg-blue-700" }) => {
-  const [stateLoading, setStateLoading] = useState(false);
+import { cx } from "@/helpers/cx";
+import { hasSession } from "@/lib/session";
+import { loginSigapok } from "@/dummy/sigapok-login";
+
+const TOAST_ID = "toast-sign-inexis";
+
+/**
+ * @param {{ goTo?: string, isDisabled?: boolean, color?: string }} props
+ */
+const BtnModule = ({ goTo, isDisabled = false, color = "bg-blue-700" }) => {
   const router = useRouter();
-  const session_has = hasSession("USER_GAPOK");
+  const [isLoading, setIsLoading] = useState(false);
+  const hasGapokSession = hasSession("USER_GAPOK");
 
   const { mutate, isPending } = useMutation({
     mutationKey: ["sigapok"],
-    mutationFn: async () => {
-      const response = await loginSigapok();
-      return response;
-    },
+    mutationFn: async (body) => await loginSigapok(body),
   });
 
-  useEffect(() => {
-    if (isPending || stateLoading) {
-      toast.loading("Connecting to inexis ...", {
-        id: "Toaster",
-      });
-    }
-  }, [goTo, isPending, router, stateLoading]);
+  const isBusy = isPending || isLoading || isDisabled;
 
-  function hendleModule() {
-    setStateLoading(true);
-    if (session_has === true) {
-      toast.remove();
+  const handleModule = useCallback(() => {
+    if (isBusy || !goTo) return;
+
+    setIsLoading(true);
+
+    if (hasGapokSession) {
+      toast.remove(TOAST_ID);
       router.push(goTo);
       return;
     }
-    mutate(null, {
-      onSuccess: (data) => {
-        if (data.success === false || !data.success) {
-          setStateLoading(false);
-          return toast.error(data.message, {
-            id: "Toaster",
-          });
-        }
 
-        if (data.success === true) {
-          toast.success(`Loginded: ${data.datauser.last_login}`, {
-            id: "Toaster",
-          });
+    toast.promise(
+      new Promise((resolve, reject) => {
+        // @ts-ignore
+        mutate({
+          nip: '123'
+        }, {
+          onSuccess: (data) => {
+            if (!data?.success) {
+              setIsLoading(false);
+              reject(new Error(data?.message || "Gagal membuka layanan"));
+              return;
+            }
+
+            resolve(data);
+          },
+          onError: (error) => {
+            setIsLoading(false);
+            reject(error);
+          },
+        });
+      }),
+      {
+        loading: "Connecting to inexis ...",
+        success: (data) => {
+          setIsLoading(false);
           setTimeout(() => {
-            toast.remove();
+            toast.remove(TOAST_ID);
             router.push(goTo);
           }, 1000);
-        }
+
+          return `Loginded: ${data?.datauser?.last_login ?? "-"}`;
+        },
+        error: (error) => error?.message || "Terjadi kesalahan saat membuka layanan",
       },
-      onError: (err) => {
-        setStateLoading(false);
-        return toast.error(err.message, {
-          id: "Toaster",
-        });
-      },
-    });
-  }
+      {
+        id: TOAST_ID,
+      }
+    );
+  }, [goTo, hasGapokSession, isBusy, mutate, router]);
 
   return (
     <button
-      onClick={hendleModule}
+      type="button"
+      onClick={handleModule}
+      disabled={isBusy}
       className={cx(
-        "inline-flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-center text-white rounded-lg shadow-lg disabled:opacity-30 disabled:cursor-not-allowed focus:ring-4 focus:outline-none focus:ring-blue-300  dark:focus:ring-blue-800 group",
-          `${color}`,
+        "inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-center text-sm font-medium text-white shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-30 dark:focus:ring-blue-800 group",
+        color
       )}
-      disabled={isPending || stateLoading || isDisabled}>
-      {isPending || stateLoading ? (
-        <Spinner variant="dots" size="sm" color="default" />
+    >
+      {isPending || isLoading ? (
+        <Spinner size="sm" color="default" />
       ) : (
         <div className="flex items-center justify-between gap-x-4">
           Buka Layanan
@@ -85,10 +99,6 @@ const BtnModule = ({ goTo, isDisabled, color = "bg-blue-700" }) => {
       )}
     </button>
   );
-};
-BtnModule.propTypes = {
-  goTo: PropTypes.string.isRequired,
-  isDisabled: PropTypes.bool,
 };
 
 export { BtnModule };

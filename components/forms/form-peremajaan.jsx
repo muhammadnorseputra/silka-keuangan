@@ -40,6 +40,7 @@ import {
 } from "@nextui-org/react";
 import { BtnRefreshQuery } from "../button/btn-reload";
 import { AlertInfo, AlertSuccess, AlertWarning } from "../alert";
+import { PlaceholderBar } from "../skeleton/placeholder-bar";
 
 const FormPeremajaan = ({ sigapok, silka, nip }) => {
   const queryClient = useQueryClient();
@@ -202,20 +203,14 @@ const FormPeremajaan = ({ sigapok, silka, nip }) => {
   if (isLoadingPegawais || isFetchingPegawais) {
     return (
       <Card className="w-full h-screen">
-        <CardBody className="flex flex-col items-center justify-center gap-6">
-          <Progress
-            size="sm"
-            isIndeterminate
-            aria-label="loading"
-            label="Mohon tunggu processing ..."
-            className="max-w-sm"
-          />
+        <CardBody>
+          <PlaceholderBar />
         </CardBody>
       </Card>
     );
   }
 
-  if (row?.status_data !== "ENTRI" && row?.status_data !== null) {
+  if (!row?.status_data.includes(['ENTRI', null])) {
     return (
       <>
         {row?.status_data === "APPROVE" && (

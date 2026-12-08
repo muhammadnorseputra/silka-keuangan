@@ -2,7 +2,8 @@
 import { AES } from "crypto-js";
 import { cookies } from "next/headers";
 
-export const loginSigapok = async () => {
+// @ts-ignore
+export const loginSigapok = async (body) => {
   const account = {
     username: process.env.NEXT_PUBLIC_GAPOK_USERNAME,
     password: process.env.NEXT_PUBLIC_GAPOK_PASSWORD,

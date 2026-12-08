@@ -70,7 +70,7 @@
 
 @keyframes loading {
   0% {
-    transform: translateX(-150%);
+    transform: translateX(-10%);
   }
 
   100% {
@@ -79,5 +79,5 @@
 }
 
 .loading-indeterminate {
-  animation: loading 2s ease-in-out infinite;
+  animation: loading 0.8s ease-in-out infinite;
 }

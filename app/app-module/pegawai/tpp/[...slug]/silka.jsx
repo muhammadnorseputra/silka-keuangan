@@ -20,139 +20,148 @@ import {
 import { Divider } from "@nextui-org/react";
 import { useQuery } from "@tanstack/react-query";
 import { ExclamationCircle } from "react-bootstrap-icons";
-import DetailKalkulasi from "./detailKalkulasi";
+import DetailKalkulasi from "./silka-detail-kalkulasi";
 
 export default function RenderSilkaService({ nip: NIP, sigapok }) {
   const silka = useSession("USER_SILKA");
-  const {
-    data: row,
-    isFetching,
-    isPending,
-  } = useQuery({
+
+  const { data: row, isPending, isFetching } = useQuery({
     queryKey: ["silka.tpp.nip", NIP, silka?.access_token],
-    queryFn: async () => {
-      const result = await getTppByNip(NIP, silka?.access_token);
-      return result;
-    },
+    queryFn: () => getTppByNip(NIP, silka?.access_token),
   });
 
-  if (isFetching || isPending) return <PlaceholderBar />;
+  if (isPending || isFetching) {
+    return <PlaceholderBar />;
+  }
 
-  if (!row.status) {
+  if (!row?.status) {
     return (
       <div className="flex flex-col items-center justify-center gap-4">
         <ExclamationCircle className="size-8" />
-        <p className="text-gray-400">{row.message}</p>
+        <p className="text-gray-400">{row?.message}</p>
       </div>
     );
   }
-  const { nip, nama, gelar_depan, gelar_belakang, jabatan, tahun, bulan } =
-    row?.data[0];
 
-  const renderButtonKirim = () => {
-    // jika sudah melakukan sinkronisasi
-    if (row?.data[0].is_sync_simgaji === "1") return;
-    // jika status data tpp tidak sama dengan APPROVE dan CETAK
-    if (!["4", "5"].includes(row?.data[0].fid_status)) return;
-    // jika status data tpp sudah cetak
-    if (row?.data[0].fid_status === "5") return;
-    // jika status data peremajaan masih verifikasi, entri, null
-    if (["VERIFIKASI", "ENTRI", null].includes(row?.data[0].is_peremajaan))
-      return;
-    return (
-      <>
-        <Divider />
-        <BtnKirimTPP {...sigapok} {...row?.data[0]} silka={silka} />
-      </>
-    );
-  };
+  const data = row?.data?.[0];
+
+  const {
+    nip,
+    nama,
+    gelar_depan,
+    gelar_belakang,
+    jabatan,
+    tahun,
+    bulan,
+    fid_status,
+    is_sync_simgaji,
+    is_peremajaan,
+  } = data;
+
+  const canSendTPP =
+    is_sync_simgaji !== "1" &&
+    fid_status === "4" &&
+    !["VERIFIKASI", "ENTRI", null].includes(is_peremajaan);
 
   return (
     <>
-      {row?.data[0].is_sync_simgaji !== "1" && (
+      {/* Alerts */}
+
+      {is_sync_simgaji !== "1" && (
         <AlertInfo title="Informasi">
           TPP belum dikirim, silahkan kirim data
         </AlertInfo>
       )}
-      {row?.data[0].fid_status === "5" && (
+
+      {fid_status === "5" && (
         <AlertSuccess title="Perhatian">
           TPP sudah selesai cetak pada silka online.
         </AlertSuccess>
       )}
-      {!["4", "5"].includes(row?.data[0].fid_status) && (
+
+      {!["4", "5"].includes(fid_status) && (
         <AlertDanger
           title="Perhatian"
           message="TPP masih dalam proses perhitungan atau belum disetujui."
         />
       )}
-      {row?.data[0].is_peremajaan === "VERIFIKASI" && (
+
+      {is_peremajaan === "VERIFIKASI" && (
         <AlertWarning title="Perhatian">
           Peremajaan data belum verifikasi oleh pengelola kepegawaian.
         </AlertWarning>
       )}
-      {["ENTRI", null].includes(row?.data[0].is_peremajaan) && (
+
+      {["ENTRI", null].includes(is_peremajaan) && (
         <AlertWarning
           title="Perhatian"
           message="Data Pegawai belum diremajakan, silahkan melakukan peremajaan data terlebih dahulu"
         />
       )}
+
+      {/* Informasi Pegawai */}
+
       <div className="flex flex-col border border-gray-200 rounded-lg shadow">
-        <div className="flex flex-col justify-start sm:flex-row divide-x-1">
-          <div className="inline-flex items-center justify-start flex-1 p-3 border-b gap-x-4">
-            <div className="p-2 rounded-lg bg-blue-50">
-              <IdentificationIcon className="text-blue-600 size-6" />
-            </div>
-            <div className="inline-flex flex-col">
-              <div className="text-xs text-gray-400">NIP</div>
-              <div className="text-sm font-semibold">{polaNIP(nip) ?? "-"}</div>
-            </div>
-          </div>
-          <div className="inline-flex items-center justify-start flex-1 p-3 border-b gap-x-4">
-            <div className="p-2 rounded-lg bg-blue-50">
-              <UserIcon className="text-blue-600 size-5" />
-            </div>
-            <div className="inline-flex flex-col">
-              <div className="text-xs text-gray-400">NAMA</div>
-              <div className="text-sm font-semibold">
-                {`${gelar_depan} ${nama} ${gelar_belakang}`}
-              </div>
-            </div>
-          </div>
+        <div className="flex flex-col sm:flex-row">
+          <InfoItem
+            icon={<IdentificationIcon className="text-blue-600 size-6" />}
+            label="NIP"
+            value={polaNIP(nip) || "-"}
+          />
+
+          <InfoItem
+            icon={<UserIcon className="text-blue-600 size-5" />}
+            label="NAMA"
+            value={`${gelar_depan ?? ""} ${nama ?? ""} ${
+              gelar_belakang ?? ""
+            }`}
+          />
         </div>
-        <div className="flex flex-col justify-start px-3 py-4 border-b sm:flex-row">
-          <div className="inline-flex items-center justify-start gap-x-4">
-            <div className="p-2 rounded-lg bg-blue-50">
-              <BriefcaseIcon className="text-blue-600 size-6" />
-            </div>
-            <div className="inline-flex flex-col">
-              <div className="text-xs text-gray-400">JABATAN</div>
-              <div className="text-sm font-semibold">{jabatan ?? "-"}</div>
-            </div>
-          </div>
+
+        <div className="px-3 py-4 border-y">
+          <InfoItem
+            icon={<BriefcaseIcon className="text-blue-600 size-6" />}
+            label="JABATAN"
+            value={jabatan || "-"}
+          />
         </div>
-        <div className="flex flex-col justify-start sm:flex-row gap-x-8 gap-y-6 divide-x-1">
-          <div className="inline-flex items-center justify-start flex-1 p-3 px-3 gap-x-4">
-            <div className="p-2 rounded-lg bg-blue-50">
-              <CalendarDaysIcon className="text-blue-600 size-6" />
-            </div>
-            <div className="inline-flex flex-col">
-              <div className="text-xs text-gray-400">BULAN</div>
-              <div className="text-sm font-semibold">{bulan ?? "-"}</div>
-            </div>
-          </div>
-          <div className="inline-flex items-center justify-start flex-1 p-3 px-3 gap-x-4">
-            <div className="p-2 rounded-lg bg-blue-50">
-              <CalendarDaysIcon className="text-blue-600 size-6" />
-            </div>
-            <div className="inline-flex flex-col">
-              <div className="text-xs text-gray-400">TAHUN</div>
-              <div className="text-sm font-semibold">{tahun ?? "-"}</div>
-            </div>
-          </div>
+
+        <div className="flex flex-col sm:flex-row">
+          <InfoItem
+            icon={<CalendarDaysIcon className="text-blue-600 size-6" />}
+            label="BULAN"
+            value={bulan || "-"}
+          />
+
+          <InfoItem
+            icon={<CalendarDaysIcon className="text-blue-600 size-6" />}
+            label="TAHUN"
+            value={tahun || "-"}
+          />
         </div>
       </div>
-      <DetailKalkulasi data={row?.data[0]} />
-      {renderButtonKirim()}
+
+      <DetailKalkulasi data={data} />
+
+      {canSendTPP && (
+        <>
+          <Divider />
+          <BtnKirimTPP {...sigapok} {...data} silka={silka} />
+        </>
+      )}
     </>
+  );
+}
+
+function InfoItem({ icon, label, value }) {
+  return (
+    <div className="inline-flex items-center flex-1 p-3 gap-x-4">
+      <div className="p-2 rounded-lg bg-blue-50">{icon}</div>
+
+      <div className="flex flex-col">
+        <div className="text-xs text-gray-400">{label}</div>
+        <div className="text-sm font-semibold">{value}</div>
+      </div>
+    </div>
   );
 }
