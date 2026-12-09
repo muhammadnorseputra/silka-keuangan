@@ -17,14 +17,14 @@ export const loginSigapok = async (body) => {
         method: "POST",
         cache: "no-store",
         headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
         },
-        // @ts-ignore
-        body: new URLSearchParams(account),
+        body: JSON.stringify(account),
       }
     );
 
-    const response = await getUserSigapok.json();
+    const response = await getUserSigapok.text();
     console.error("Response from loginSigapok:", response);
     if (response.success === true) {
       cookies().set(
@@ -38,6 +38,7 @@ export const loginSigapok = async (body) => {
     return response;
   } catch (err) {
     console.error("Error Server:", err);
+    
     return {
       status: false,
       message: `Gagal menghubungkan ke server ${process.env.NEXT_PUBLIC_GAPOK_BASE_URL} (${err})`,
