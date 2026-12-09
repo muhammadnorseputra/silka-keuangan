@@ -24,7 +24,7 @@ export const loginSigapok = async (body) => {
       }
     );
 
-    const response = await getUserSigapok.text();
+    const response = await getUserSigapok.json();
     console.error("Response from loginSigapok:", response);
     if (response.success === true) {
       cookies().set(
